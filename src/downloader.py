@@ -12,6 +12,16 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 import requests # Import requests
+from requests.adapters import HTTPAdapter
+
+class _UnderscoreHostAdapter(HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["assert_hostname"] = "img.mangapicgallery.com"
+        super().init_poolmanager(*args, **kwargs)
+
+image_session = requests.Session()
+image_session.mount("https://iweb_", _UnderscoreHostAdapter())
+
 from bs4 import BeautifulSoup, Tag
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -52,7 +62,8 @@ class ChapterDownloader:
         
         return DownloadResult(
             chapter=chapter,
-            success=True,
+            success=downloaded_count > 0,
+            error_message=f"Saved {downloaded_count}/{len(chapter.image_urls)} images",
             file_path=chapter_dir,
             images_downloaded=downloaded_count
         )
@@ -80,7 +91,7 @@ class ChapterDownloader:
                     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                                   "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
                 }
-                response = requests.get(image_url, headers=headers, timeout=30)
+                response = image_session.get(image_url, headers=headers, timeout=30)
             else:
                 # Fallback to httpx for other domains
                 referer_to_use = chapter_referer # Or parsed_image_url.scheme + "://" + parsed_image_url.netloc + "/"
@@ -89,9 +100,10 @@ class ChapterDownloader:
             with open(image_path, 'wb') as f:
                 f.write(response.content)
             return True
-        except Exception:
+        except Exception as e:
+            print(f"FAILED {image_url[:150]} -> {type(e).__name__}: {e}")
             return False
-    
+        
     def close(self):
         self.session.close()
 
