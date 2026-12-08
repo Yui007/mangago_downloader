@@ -10,7 +10,7 @@ from PyQt6.QtCore import Qt, pyqtSignal, QTimer, QSize
 from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
                              QStackedWidget, QPushButton, QLabel, QFrame, 
                              QSplitter, QMenuBar, QMenu, QStatusBar, QMessageBox,
-                             QTabWidget, QApplication)
+                             QTabWidget, QApplication,QScrollArea)
 from PyQt6.QtGui import QAction, QIcon, QFont, QPixmap, QCloseEvent
 
 # Import our custom widgets
@@ -353,11 +353,19 @@ class MainWindow(QMainWindow):
         
         # Details widget
         self.details_widget = DetailsWidget()
-        self.content_stack.addWidget(self.details_widget)
-        
+        self.details_scroll = QScrollArea()
+        self.details_scroll.setWidgetResizable(True)
+        self.details_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.details_scroll.setWidget(self.details_widget)
+        self.content_stack.addWidget(self.details_scroll)
+
         # Download widget
         self.download_widget = DownloadWidget()
-        self.content_stack.addWidget(self.download_widget)
+        self.download_scroll = QScrollArea()
+        self.download_scroll.setWidgetResizable(True)
+        self.download_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.download_scroll.setWidget(self.download_widget)
+        self.content_stack.addWidget(self.download_scroll)
         
         # Progress widget
         self.progress_widget = ProgressWidget()
@@ -442,8 +450,8 @@ class MainWindow(QMainWindow):
         view_widgets = {
             "search": self.search_widget,
             "results": self.results_widget,
-            "details": self.details_widget,
-            "download": self.download_widget,
+            "details": self.details_scroll,
+            "download": self.download_scroll,
             "progress": self.progress_widget
         }
         
