@@ -52,16 +52,29 @@ def search_manga(query: str, page: int = 1) -> List[SearchResult]:
 
 def _parse_search_results(soup: BeautifulSoup) -> List[SearchResult]:
     results = []
-    for index, li in enumerate(soup.select("#search_list li"), start=1):
+    for li in soup.select("#search_list li"):
         try:
             manga = _parse_manga_item(li)
             if manga:
-                results.append(SearchResult(index=index, manga=manga))
+                results.append(SearchResult(index=len(results) + 1, manga=manga))
         except Exception as e:
             print(f"Warning: Failed to parse a search result item: {e}")
-            continue
-    return results
 
+    if not results:
+        # Fallback: collect links that point to a manga page
+        box = soup.select_one("#search_list") or soup
+        seen = set()
+        for a in box.select('a[href*="/read-manga/"]'):
+            url = urljoin(BASE_URL, a["href"])
+            title = a.get_text(strip=True) or a.get("title", "")
+            is_manga_page = len(urlparse(url).path.strip("/").split("/")) == 2
+            if title and is_manga_page and url not in seen:
+                seen.add(url)
+                results.append(SearchResult(index=len(results) + 1,
+                                            manga=Manga(title=title, url=url)))
+
+    print(f"Search: {len(soup.select('#search_list li'))} list items, {len(results)} results")
+    return results
 
 def _parse_manga_item(item: Tag) -> Optional[Manga]:
     title_tag = item.select_one("h2 a")

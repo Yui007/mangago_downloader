@@ -292,7 +292,7 @@ class ChapterSelectionWidget(QWidget):
         self.chapters_table.setHorizontalHeaderLabels(["Select", "Chapter", "Title"])
         
         # Set minimum height for the table to ensure visibility
-        self.chapters_table.setMinimumHeight(800)
+        self.chapters_table.setMinimumHeight(300)
         
         # Table styling
         header = self.chapters_table.horizontalHeader()
@@ -312,6 +312,7 @@ class ChapterSelectionWidget(QWidget):
         scroll_area.setWidget(self.chapters_table)
 
         # Add scroll area to main layout with stretch factor
+        scroll_area.setMinimumHeight(320)  # keep several chapters visible
         layout.addWidget(scroll_area, 1)  # The stretch factor 1 allows it to expand
         
         # Empty state
